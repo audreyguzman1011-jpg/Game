@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Click Game</title>
+
+<style>
+    body {
+        margin: 0;
+        background: #0f0f0f;
+        font-family: Arial, sans-serif;
+        color: white;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+    }
+
+    canvas {
+        background: #111;
+        border-radius: 10px;
+        border: 1px solid #333;
+    }
+
+    .overlay {
+        position: absolute;
+        text-align: center;
+    }
+
+    h1 {
+        font-size: 32px;
+        margin-bottom: 10px;
+    }
+
+    button {
+        padding: 12px 20px;
+        font-size: 18px;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        background: white;
+        color: black;
+    }
+
+    button:hover {
+        background: #ddd;
+    }
+</style>
+</head>
+
+<body>
+
+<div class="overlay" id="menu">
+    <h1>¿Listo?</h1>
+    <button onclick="startGame()">Iniciar</button>
+</div>
+
+<canvas id="gameCanvas"></canvas>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+function resize() {
+    canvas.width = Math.min(window.innerWidth - 20, 800);
+    canvas.height = Math.min(window.innerHeight - 20, 600);
+}
+resize();
+window.addEventListener("resize", resize);
+
+let size = 70;
+
+let x = 0, y = 0;
+let score = 0;
+let highScore = localStorage.getItem("highScore") || 0;
+let timeLeft = 30;
+let gameActive = false;
+let timer;
+
+function moveSquare() {
+    x = Math.random() * (canvas.width - size);
+    y = Math.random() * (canvas.height - size);
+}
+
+function startGame() {
+    document.getElementById("menu").style.display = "none";
+
+    score = 0;
+    timeLeft = 30;
+    gameActive = true;
+
+    moveSquare();
+
+    timer = setInterval(() => {
+        if (!gameActive) return;
+
+        timeLeft--;
+
+        if (timeLeft <= 0) {
+            gameOver();
+        }
+    }, 1000);
+}
+
+function gameOver() {
+    gameActive = false;
+    clearInterval(timer);
+
+    if (score > highScore) {
+        highScore = score;
+        localStorage.setItem("highScore", highScore);
+    }
+
+    document.getElementById("menu").style.display = "block";
+    document.getElementById("menu").innerHTML = `
+        <h1>Game Over</h1>
+        <p>Puntos: ${score}</p>
+        <button onclick="startGame()">Reiniciar</button>
+    `;
+}
+
+canvas.addEventListener("click", (e) => {
+    if (!gameActive) return;
+
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+
+    if (
+        mx >= x &&
+        mx <= x + size &&
+        my >= y &&
+        my <= y + size
+    ) {
+        score++;
+        moveSquare();
+    }
+});
+
+function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    if (gameActive) {
+        ctx.fillStyle = "white";
+        ctx.fillRect(x, y, size, size);
+
+        ctx.fillStyle = "white";
+        ctx.font = "18px Arial";
+        ctx.fillText("Score: " + score, 20, 30);
+        ctx.fillText("Time: " + timeLeft, 20, 60);
+    }
+}
+
+function loop() {
+    draw();
+    requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+
+</body>
+</html>
